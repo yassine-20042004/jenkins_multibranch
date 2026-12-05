@@ -2,10 +2,10 @@ pipeline {
     // Exécution sur n'importe quel agent disponible (environnement Linux attendu)
     agent any
 
-    tools {
+    //tools {
         // Ce nom doit correspondre exactement à la configuration Maven dans Jenkins (Manage Jenkins > Tools)
-        maven 'Maven_3'
-    }
+        //maven 'Maven_3'
+    //}
 
     stages {
         // Étape 1 : Récupération du code source depuis le dépôt SCM (branche courante)
