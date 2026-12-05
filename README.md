@@ -1,4 +1,4 @@
-# TP Jenkins MultiBranch Pipeline - {{Nom Prénom}}
+# TP Jenkins MultiBranch Pipeline - {{yassine janane}}
 
 Ce dépôt contient un projet Java 17 géré avec Maven dans le cadre d'un TP sur les pipelines **Jenkins Multibranch**. L'objectif est d'automatiser la compilation, l'empaquetage et l'exécution des tests unitaires JUnit 5 pour chaque branche du dépôt GitHub via un `Jenkinsfile` déclaratif et un webhook.
 
