@@ -1,77 +1,53 @@
-# TP Jenkins MultiBranch Pipeline - {{yassine janane}}
-
-Ce dépôt contient un projet Java 17 géré avec Maven dans le cadre d'un TP sur les pipelines **Jenkins Multibranch**. L'objectif est d'automatiser la compilation, l'empaquetage et l'exécution des tests unitaires JUnit 5 pour chaque branche du dépôt GitHub via un `Jenkinsfile` déclaratif et un webhook.
-
-## Prérequis
-
-- **Java 17** (JDK 17)
-- **Apache Maven** (configuré dans Jenkins sous le nom `Maven_3`)
-- **Git**
-- **Jenkins** (avec les plugins *Pipeline*, *GitHub Branch Source* et *Workspace Cleanup*)
-- **ngrok** (pour exposer l'instance Jenkins locale sur Internet)
-
-## Structure du dépôt
-
-```text
-.
-├── Jenkinsfile
-├── pom.xml
-├── README.md
-└── src
-    ├── main
-    │   └── java
-    │       └── com
-    │           └── tp
-    │               └── App.java
-    └── test
-        └── java
-            └── com
-                └── tp
-                    └── AppTest.java
-```
-
-## Explication du Jenkinsfile
-
-- **Checkout** : récupère automatiquement le code source de la branche détectée via `checkout scm`.
-- **Info** : affiche le nom de la branche (`env.BRANCH_NAME`), le numéro de build (`env.BUILD_NUMBER`) ainsi que le hash court du dernier commit (`git rev-parse --short HEAD`).
-- **Build** : compile et génère l'archive JAR avec `mvn -B -DskipTests clean package` en ignorant les tests à cette étape.
-- **Test** : lance les tests unitaires JUnit 5 via `mvn test` et publie les rapports XML générés dans `target/surefire-reports/*.xml` grâce au bloc `post { always { junit ... } }`.
-- **Post-exécution** : nettoie l'espace de travail (`cleanWs()`) dans tous les cas, et affiche un message de succès ou d'échec incluant le nom de la branche.
-
-## Configuration Jenkins Multibranch
-
-1. Dans Jenkins, cliquer sur **New Item**, saisir un nom de job, sélectionner **Multibranch Pipeline** puis valider.
-2. Dans la section **Branch Sources**, cliquer sur **Add source** et choisir **GitHub**.
-3. Renseigner les identifiants GitHub (si nécessaire) et l'URL du dépôt (`Repository HTTPS URL`).
-4. Vérifier que le **Build Configuration** utilise bien **by Jenkinsfile** avec le **Script Path** défini sur `Jenkinsfile`.
-5. Dans **Behaviors**, conserver la découverte des branches (**Discover branches**) afin de détecter automatiquement les branches du dépôt.
-6. Cliquer sur **Save** puis lancer un **Scan Repository Now** pour déclencher la découverte et les premiers builds.
-
-## Exposition de Jenkins via ngrok
-
-1. Démarrer le tunnel ngrok vers le port local de Jenkins (par défaut `8080`) :
-   ```bash
-   ngrok http 8080
-   ```
-2. Copier l'URL publique HTTPS générée par ngrok (par exemple `https://xxxx-xx-xx-xx-xx.ngrok-free.app`).
-3. Dans Jenkins, aller dans **Manage Jenkins > Configure System**, repérer la section **Jenkins Location** et mettre à jour **Jenkins URL** avec cette URL HTTPS, puis enregistrer.
-
-## Webhook GitHub
-
-1. Ouvrir le dépôt sur GitHub puis accéder à **Settings > Webhooks > Add webhook**.
-2. Dans **Payload URL**, saisir :
-   ```text
-   https://<ngrok-url>/github-webhook/
-   ```
-3. Définir **Content type** sur `application/json`.
-4. Dans la section des événements déclencheurs, sélectionner **Just the push event**.
-5. Cliquer sur **Add webhook** et vérifier que l'icône de livraison passe au vert.
-
 ## Captures d'écran
 
-1. ![Configuration du pipeline Multibranch dans Jenkins](screenshots/01-configuration-multibranch.png)
-2. ![Résultat du scan des branches dans Jenkins](screenshots/02-scan-branches.png)
-3. ![Exécution du pipeline sur la branche main](screenshots/03-pipeline-main.png)
-4. ![Exécution du pipeline sur une branche secondaire](screenshots/04-pipeline-branche.png)
-5. ![Exposition de Jenkins avec ngrok](screenshots/05-ngrok-tunnel.png)
-6. ![Configuration et livraison du Webhook GitHub](screenshots/06-webhook-github.png)
+### 1. Vue d'ensemble du Multibranch Pipeline
+
+Cette capture montre le scan du dépôt GitHub et la découverte automatique des branches.
+![Scan multibranch](screenshots/01-multibranch-scan.png)
+
+### 2. Branches découvertes
+
+Le pipeline a détecté avec succès les branches `main` et `develop`.
+![Branches découvertes](screenshots/02-branches.png)
+
+### 3. Build en cours d'exécution
+
+Exécution du pipeline suite à un push sur la branche.
+![Build en cours](screenshots/03-build-running.png)
+
+### 4. Succès du Build
+
+La branche `main` a été construite avec succès (boule verte).
+![Build réussi](screenshots/04-build-success.png)
+
+### 5. Console Output
+
+Fin de l'exécution du pipeline affichant `BUILD SUCCESS` et `Finished: SUCCESS`.
+![Console Output](screenshots/05-console-output.png)
+
+### 6. Résultats des tests JUnit
+
+Les 7 tests unitaires ont été exécutés et validés par Maven.
+![Résultats des tests JUnit](screenshots/06-junit-results.png)
+
+---
+
+## Rapport
+
+### Objectif du TP
+
+L'objectif de ce TP était de mettre en place un pipeline d'intégration continue (CI) avec Jenkins, de l'héberger localement tout en l'exposant sur Internet via **ngrok**, et de le lier à un dépôt GitHub en utilisant un **Multibranch Pipeline**. Le projet devait être un projet Java Maven compilable et testable automatiquement.
+
+### Démarche et Difficultés rencontrées
+
+La première étape a consisté à créer un projet Maven simple avec des tests unitaires JUnit 5, puis à le pousser sur GitHub avec deux branches (`main` et `develop`). Ensuite, j'ai configuré le Multibranch Pipeline dans Jenkins en le connectant au dépôt.
+
+**Difficultés :**
+
+1. **L'erreur `No such DSL method 'pipeline'`** : Au début, Jenkins ne reconnaissait pas la syntaxe déclarative. J'ai dû installer le plugin _Pipeline: Declarative_ et redémarrer Jenkins.
+2. **L'erreur `Maven_3 not configured`** : Le `Jenkinsfile` demandait une version de Maven non configurée dans l'interface de Jenkins. J'ai résolu ce problème en ajoutant l'installation de Maven dans _Manage Jenkins > Tools_ et en cochant l'option d'installation automatique.
+3. **L'erreur `mvn: not found`** : Le serveur Jenkins (tournant sous Linux) n'avait pas Maven installé nativement. La configuration du point précédent a permis à Jenkins de télécharger et d'utiliser Maven dynamiquement lors du build.
+
+### Conclusion
+
+Ce TP m'a permis de comprendre le fonctionnement de l'intégration continue avec Jenkins. Le Multibranch Pipeline est un outil puissant qui permet de tester automatiquement chaque branche indépendamment. L'utilisation de ngrok a été cruciale pour permettre à GitHub d'envoyer des webhooks à mon instance Jenkins locale, automatisant ainsi totalement le processus de build à chaque `git push`. Le pipeline s'exécute désormais de bout en bout avec succès, de la récupération du code jusqu'à la publication des résultats des tests.
